@@ -832,10 +832,11 @@ function downloadBlob(blob,name){
 }
 
 const STYLE_MAP={
-  'A':{fill:'FFE2EFDA',font:'FF1E8449'},
-  'A1':{fill:'FFFCE4D6',font:'FFCA6510'},
-  'B':{fill:'FFDDEBF7',font:'FF1F6FA8'},
-  'B1':{fill:'FFE4DFEC',font:'FF7D3C98'},
+  /* 除 OFF 外，一律白底黑字 */
+  'A':{fill:'FFFFFFFF',font:'FF000000'},
+  'A1':{fill:'FFFFFFFF',font:'FF000000'},
+  'B':{fill:'FFFFFFFF',font:'FF000000'},
+  'B1':{fill:'FFFFFFFF',font:'FF000000'},
   'OFF':{fill:'FFFFFF00',font:'FF000000'},
   '':{fill:'FFFFFFFF',font:'FF808080'}
 };
@@ -936,8 +937,8 @@ async function exportXLSX(){
 /* 冇載入 ExcelJS 時：帶格式嘅 .xls（Excel／WPS 都開得） */
 function exportXLS(){
   const ds=dayList();
-  const colors={'A':['#E2EFDA','#1E8449'],'A1':['#FCE4D6','#CA6510'],
-                'B':['#DDEBF7','#1F6FA8'],'B1':['#E4DFEC','#7D3C98'],
+  const colors={'A':['#FFFFFF','#000000'],'A1':['#FFFFFF','#000000'],
+                'B':['#FFFFFF','#000000'],'B1':['#FFFFFF','#000000'],
                 'OFF':['#FFFF00','#000000']};
   let t='<table border="1" cellspacing="0" style="border-collapse:collapse;font-family:Microsoft JhengHei">';
   t+=`<tr><td colspan="${2+ds.length}" style="text-align:center;font-size:20px;color:#C0392B;font-weight:bold;height:34px">${cfg.shop}</td></tr>`;
