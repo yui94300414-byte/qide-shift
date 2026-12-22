@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>報更系統</title>
+<style>
+:root{
+  --red:#C0392B; --red-dark:#96281B; --ink:#2C3E50; --grey:#7F8C8D;
+  --bg:#F4F5F7; --card:#FFFFFF; --line:#E3E6EA;
+  --a:#27AE60; --b:#2980B9; --a1:#E67E22; --b1:#8E44AD; --off:#F1C40F;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"PingFang HK","PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+  background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
+.wrap{max-width:960px;margin:0 auto;padding:18px 14px 96px} /* 底部留白：避免平台水印遮住最後一行掣 */
+.top{background:var(--card);border-radius:14px;padding:16px 18px;box-shadow:0 2px 10px rgba(0,0,0,.06);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.top h1{margin:0;font-size:22px;letter-spacing:1px;color:var(--red)}
+.top .sub{font-size:12px;color:var(--grey);margin-top:2px}
+.navs{display:flex;gap:8px}
+.navbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-size:13px;
+  color:var(--ink);cursor:pointer;text-decoration:none;position:relative;overflow:hidden;
+  transition:transform .26s cubic-bezier(.22,.61,.36,1),box-shadow .26s ease,background-color .26s ease,color .26s ease}
+.navbtn:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(0,0,0,.07)}
+.navbtn:active{transform:scale(.98)}
+.navbtn.on{background:var(--red);color:#fff;border-color:var(--red)}
+.card{background:var(--card);border-radius:14px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.05);margin-bottom:16px}
+.card h2{margin:0 0 4px;font-size:16px}
+.card p.tip{margin:0 0 14px;font-size:12.5px;color:var(--grey)}
+label.f{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+input[type=text],input[type=password],input[type=date],input[type=number],select{
+  width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;
+  background:#fff;color:var(--ink);outline:none}
+input:focus,select:focus{border-color:var(--red)}
+.row2{display:flex;gap:10px}
+.row2>div{flex:1}
+.shift-list{margin-top:16px;border-top:1px dashed var(--line);padding-top:6px}
+.dayline{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #F1F3F5}
+.dayline .d{width:96px;flex:none}
+.dayline .d b{font-size:14px;display:block}
+.dayline .d span{font-size:11.5px;color:var(--grey)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;flex:1;justify-content:flex-end}
+.seg button{border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:8px 11px;font-size:13px;
+  cursor:pointer;min-width:56px;font-weight:600;color:#5A6672;position:relative;overflow:hidden;
+  transition:transform .26s cubic-bezier(.22,.61,.36,1),box-shadow .26s ease,border-color .26s ease,background-color .26s ease,color .26s ease}
+.seg button:hover{transform:translateY(-1px);box-shadow:0 3px 9px rgba(0,0,0,.08)}
+.seg button:active{transform:scale(.975)}
+.seg button.on{animation:softIn .4s cubic-bezier(.22,.61,.36,1)}
+.seg button.on{border-color:currentColor;box-shadow:inset 0 0 0 50px rgba(0,0,0,.03)}
+.seg button[data-c="A"].on{color:#fff;background:var(--a);border-color:var(--a)}
+.seg button[data-c="B"].on{color:#fff;background:var(--b);border-color:var(--b)}
+.seg button[data-c="A1"].on{color:#fff;background:var(--a1);border-color:var(--a1)}
+.seg button[data-c="B1"].on{color:#fff;background:var(--b1);border-color:var(--b1)}
+.seg button[data-c="OFF"].on{color:#5C4A00;background:var(--off);border-color:var(--off)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:10px;position:relative;
+  overflow:hidden;padding:13px 18px;font-size:15px;font-weight:700;cursor:pointer;color:#fff;width:100%;margin-top:18px;
+  background:linear-gradient(135deg,#C0392B,#E74C3C);box-shadow:0 5px 14px rgba(192,57,43,.24);
+  transition:transform .3s cubic-bezier(.22,.61,.36,1),box-shadow .3s ease,filter .3s ease}
+.btn:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(192,57,43,.30);filter:brightness(1.03)}
+.btn:active{transform:scale(.985);box-shadow:0 3px 9px rgba(192,57,43,.26)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:600;box-shadow:none}
+.btn.ghost:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.08);filter:none}
+.btn.small{width:auto;padding:9px 14px;font-size:13px;margin:0}
+.btn::after{content:"";position:absolute;top:0;left:-60%;width:45%;height:100%;transform:skewX(-18deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);transition:left .9s cubic-bezier(.22,.61,.36,1)}
+.btn:hover::after{left:120%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--grey);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.tablewrap{overflow:auto;border-radius:12px;border:1px solid var(--line);background:#fff}
+table.tb{border-collapse:collapse;width:100%;min-width:760px;font-size:13px}
+table.tb th,table.tb td{border:1px solid #E0E4E8;padding:0;text-align:center}
+table.tb thead th{background:#F0F2F5;font-weight:700;padding:9px 6px;white-space:nowrap;font-size:12.5px}
+table.tb thead th.dh{line-height:1.25}
+table.tb thead th.dh b{display:block;font-size:13px}
+table.tb thead th.dh span{display:block;font-size:11px;color:var(--grey);font-weight:400}
+table.tb td.pos{background:#FAFBFC;color:#5A6672;font-size:12.5px;padding:8px 4px;white-space:nowrap}
+table.tb td.nm{font-weight:600;text-align:left;padding:8px 10px;min-width:86px;white-space:nowrap;background:#FAFBFC}
+table.tb td.cell select{width:100%;border:none;background:transparent;font-size:13px;font-weight:700;
+  padding:10px 2px;text-align:center;cursor:pointer;color:#5A6672;appearance:none;text-align-last:center}
+td.A{background:#E7F5EC} td.A select{color:#1E8449}
+td.B{background:#E3F0FA} td.B select{color:#1F6FA8}
+td.A1{background:#FDEBD8} td.A1 select{color:#CA6510}
+td.B1{background:#EFE7F7} td.B1 select{color:#7D3C98}
+td.OFF{background:#FFF7CC} td.OFF select{color:#8A6D00;font-weight:800}
+td.blank{background:#fff}
+.msg{padding:11px 14px;border-radius:10px;font-size:13.5px;margin-top:12px;display:none}
+.msg.ok{background:#E8F8EF;color:#1E8449;display:block}
+.msg.err{background:#FDECEA;color:#C0392B;display:block}
+.admin-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.stat{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--grey);margin-bottom:10px}
+.stat b{color:var(--ink)}
+.gate{max-width:420px;margin:40px auto}
+.hide{display:none!important}
+.weekbar{display:flex;align-items:center;justify-content:center;gap:10px;margin:-4px 0 16px;flex-wrap:wrap}
+.weekbar button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;position:relative;
+  font-size:13px;cursor:pointer;color:var(--ink);font-family:inherit;overflow:hidden;
+  transition:transform .26s cubic-bezier(.22,.61,.36,1),box-shadow .26s ease,background-color .26s ease}
+.weekbar button:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.07);background:#fff}
+.weekbar button:active{transform:scale(.98);background:#F4F5F7}
+.weekbar #wkNow{border-style:dashed;color:var(--red);font-size:12px}
+.weekbar .lbl{font-weight:700;font-size:13.5px;color:var(--ink);white-space:nowrap}
+
+/* ===== 動感效果 ===== */
+@keyframes softIn{from{transform:scale(.94);opacity:.55}to{transform:scale(1);opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes rip{from{transform:scale(0);opacity:.28}to{transform:scale(1);opacity:0}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,.35)}50%{box-shadow:0 0 0 8px rgba(192,57,43,0)}}
+.ripple{position:absolute;border-radius:50%;background:rgba(0,0,0,.09);transform:scale(0);
+  animation:rip .8s cubic-bezier(.22,.61,.36,1);pointer-events:none;z-index:0}
+.seg button.on .ripple,.navbtn.on .ripple,.btn .ripple{background:rgba(255,255,255,.30)}
+.dayline{animation:fadeUp .55s cubic-bezier(.22,.61,.36,1) both}
+.msg{animation:fadeUp .45s cubic-bezier(.22,.61,.36,1) both}
+.card{animation:fadeUp .55s cubic-bezier(.22,.61,.36,1) both}
+table.tb tbody tr{animation:fadeUp .45s cubic-bezier(.22,.61,.36,1) both}
+button:disabled{opacity:.55;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+.synctag{display:inline-block;margin-top:6px;font-size:11.5px;padding:3px 9px;border-radius:999px;
+  background:#F0F2F5;color:#7F8C8D;letter-spacing:.3px;transition:background .3s ease,color .3s ease}
+.synctag.ok{background:#E8F8EF;color:#1E8449}
+.synctag.warn{background:#FEF4E2;color:#B7791F}
+.synctag.err{background:#FDECEA;color:#C0392B}
+footer{text-align:center;color:#AAB2BA;font-size:11.5px;margin-top:24px}
+@media (max-width:520px){
+  .dayline{flex-wrap:wrap}
+  .seg{justify-content:flex-start;width:100%}
+  .dayline .d{width:100%}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div>
+      <h1 id="shopTitle">啟德店</h1>
+      <div class="sub" id="rangeSub"></div>
+      <div class="synctag" id="syncTag">本機儲存</div>
+    </div>
+    <div class="navs">
+      <a class="navbtn on" id="navStaff" href="#/">員工報更</a>
+      <a class="navbtn" id="navAdmin" href="#/admin">後台</a>
+    </div>
+  </div>
+
+  <div class="weekbar">
+    <button id="wkPrev">‹ 上週</button>
+    <span class="lbl" id="wkLbl"></span>
+    <button id="wkNext">下週 ›</button>
+    <button id="wkNow" class="now">返本週</button>
+  </div>
+
+  <!-- ===================== 員工報更 ===================== -->
+  <div id="viewStaff">
+    <div class="card">
+      <h2>我要報更</h2>
+      <p class="tip">長工請喺名單揀自己個名；PT／兼職同事請揀「唔喺名單」，再自己填姓名。</p>
+
+      <label class="f">姓名</label>
+      <select id="inName"></select>
+      <input type="text" id="inNameOther" class="hide" placeholder="請輸入你嘅姓名" autocomplete="off" style="margin-top:8px">
+      
+
+      <div class="row2">
+        <div>
+          <label class="f">職位</label>
+          <select id="inPos">
+            <option>店長</option><option>經理</option><option>主任</option><option>收銀</option>
+            <option>貨倉</option><option>侍應</option><option selected>PT</option>
+            <option>兼職</option><option>其他</option>
+          </select>
+        </div>
+        <div>
+          <label class="f">更次說明</label>
+          <input type="text" value="A1 上半更／B1 下半更／B 全日更" readonly style="color:#7F8C8D;font-size:13px">
+        </div>
+      </div>
+
+      <div class="shift-list" id="dayList"></div>
+
+      <div class="legend">
+        <span><i style="background:#E7F5EC"></i>A 全日（管理層用）</span>
+        <span><i style="background:#FDEBD8"></i>A1 上半更</span>
+        <span><i style="background:#EFE7F7"></i>B1 下半更</span>
+        <span><i style="background:#E3F0FA"></i>B 全日更</span>
+        <span><i style="background:#FFF7CC"></i>OFF 放假</span>
+      </div>
+
+      <button class="btn" id="btnSubmit">提交我嘅報更</button>
+      <div class="msg" id="msgStaff"></div>
+    </div>
+  </div>
+
+  <!-- ===================== 後台 ===================== -->
+  <div id="viewAdmin" class="hide">
+
+    <div id="gateBox" class="gate card">
+      <h2>後台登入</h2>
+      <p class="tip">輸入管理密碼睇全部報更紀錄（預設 8888）。喺「⚙ 設定」改完必須按「儲存設定」，新密碼會同步到所有裝置。</p>
+      <label class="f">管理密碼</label>
+      <input type="password" id="inPin" placeholder="請輸入密碼">
+      <button class="btn" id="btnLogin">進入後台</button>
+      <div class="msg" id="msgGate"></div>
+    </div>
+
+    <div id="adminBody" class="hide">
+      <div class="admin-bar">
+        <button class="btn small" id="btnExport">匯出 Excel</button>
+        <button class="btn small ghost" id="btnAddStaff">＋ 加同事</button>
+        <button class="btn small ghost" id="btnPT">PT 顯示</button>
+        <button class="btn small ghost" id="btnSetting">⚙ 設定</button>
+        <button class="btn small ghost" id="btnBackup">備份資料</button>
+        <button class="btn small ghost" id="btnRestore">還原／匯入</button>
+        <button class="btn small ghost" id="btnLogout">登出</button>
+      </div>
+
+      <div class="stat" id="statLine"></div>
+
+      <div class="tablewrap"><table class="tb" id="grid"></table></div>
+      <p class="tip" style="margin-top:10px;font-size:12px;color:#7F8C8D">
+        直接喺格入面改更次都會即時儲存；匯出 Excel 之後可以直接 send 上群組。
+      </p>
+
+      <div class="card hide" id="setBox" style="margin-top:16px">
+        <h2>設定</h2>
+        <label style="display:flex;align-items:flex-start;gap:9px;margin:6px 0 4px;font-size:13.5px;font-weight:600;line-height:1.45">
+          <input type="checkbox" id="setAuto" style="width:19px;height:19px;flex:none;margin-top:1px">
+          <span>自動跟隨本週（星期一至星期日）<br>
+            <span style="font-weight:400;font-size:12px;color:#7F8C8D">每逢星期一自動轉新一週，你唔使每週改日期</span>
+          </span>
+        </label>
+        <div class="row2">
+          <div><label class="f">店名</label><input type="text" id="setShop"></div>
+          <div><label class="f">起始日期</label><input type="date" id="setStart"></div>
+        </div>
+        <div class="row2">
+          <div><label class="f">顯示天數</label><input type="number" id="setDays" min="1" max="31"></div>
+          <div><label class="f">管理密碼</label><input type="text" id="setPin"></div>
+        </div>
+        <label class="f">雲端同步網址（Google Apps Script）</label>
+        <input type="text" id="setApi" placeholder="https://script.google.com/macros/s/…/exec">
+        <p class="tip" style="margin:6px 0 0">貼上就會自動跨裝置同步；留空＝只用本機儲存。</p>
+        <button class="btn small ghost" id="btnTestApi" style="margin-top:10px">測試連線</button>
+        <button class="btn" id="btnSaveSet">儲存設定</button>
+        <div class="msg" id="msgSet"></div>
+      </div>
+
+      <div class="card hide" id="addBox" style="margin-top:16px">
+        <h2>新增同事</h2>
+        <div class="row2">
+          <div><label class="f">姓名</label><input type="text" id="addName" placeholder="姓名"></div>
+          <div><label class="f">職位</label>
+            <select id="addPos">
+              <option>店長</option><option>經理</option><option>主任</option><option>收銀</option><option>貨倉</option>
+              <option>侍應</option><option selected>PT</option><option>其他</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn" id="btnSaveStaff">加入名單</button>
+        <div class="msg" id="msgAdd"></div>
+      </div>
+
+      <div class="card hide" id="ptBox" style="margin-top:16px">
+        <h2>兼職同事顯示</h2>
+        <p class="tip">取消勾選＝呢位 PT 唔會顯示喺報更表、亦唔會匯出 Excel（資料保留，勾返即回復）。</p>
+        <div id="ptList"></div>
+      </div>
+
+      <div class="msg" id="msgAdmin"></div>
+    </div>
+  </div>
+
+  <footer>報更系統 · 資料儲存於本機瀏覽器</footer>
+</div>
+
+<script src="https://fastly.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script>
+/* ============ 資料層 ============ */
+const KEY_CFG='bg_cfg_v1', KEY_STAFF='bg_staff_v1', KEY_SHIFT='bg_shift_v1';
+const POS_ORDER=['店長','經理','主任','收銀','貨倉','侍應','PT','其他'];
+const WEEK=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+const CODES=['A','A1','B','B1','OFF'];
+
+const SYNC_URL='https://script.google.com/macros/s/AKfycbzxUrvrMEwwklfMT5PvwGBWvvR6WCr6aZFVlaDl_jN3fAzIh14_erPufES-NaIiOLs/exec';
+function defCfg(){return {shop:'啟德店',start:'2026-12-21',days:7,pin:'8888',auto:true,offset:0,apiUrl:SYNC_URL};}
+function load(k,def){try{const v=JSON.parse(localStorage.getItem(k));return v||def;}catch(e){return def;}}
+function save(k,v){localStorage.setItem(k,JSON.stringify(v));}
+
+let cfg = Object.assign(defCfg(), load(KEY_CFG, {}));
+let staff = load(KEY_STAFF, []);           // [{id,name,pos}]
+let shifts = load(KEY_SHIFT, {});          // {staffId:{'2026-12-21':'A1'}}
+let adminOK = false;
+
+/* 預設名單：長工 6 位 */
+const SEED=[
+  {id:'s1',name:'馬壁君',pos:'店長'},
+  {id:'s2',name:'黃啟睿',pos:'經理'},
+  {id:'s3',name:'黃可瑤',pos:'經理'},
+  {id:'s4',name:'吳庭偉',pos:'主任'},
+  {id:'s5',name:'黃樂婷',pos:'收銀'},
+  {id:'s6',name:'蔡映常',pos:'貨倉'}
+];
+const OLD_SEED_NAMES=['馬驌君','李嘉欣','余兆良','蔡茲詩','吳月琴'];
+
+/* 一次性遷移：改名為啟德店、換走舊示範名單 */
+if(!localStorage.getItem('bg_ver_v2')){
+  if(!cfg.shop || cfg.shop==='荃灣店') cfg.shop='啟德店';
+  const hasOld=staff.some(s=>OLD_SEED_NAMES.indexOf(s.name)>=0);
+  if(!staff.length || hasOld){ staff=SEED.map(s=>Object.assign({},s)); save(KEY_STAFF,staff); }
+  save(KEY_CFG,cfg);
+  localStorage.setItem('bg_ver_v2','1');
+}
+if(!staff.length){ staff=SEED.map(s=>Object.assign({},s)); save(KEY_STAFF,staff); }
+
+/* 一次性遷移：移除舊 PT 蘇栩桐／蘇雨桐 */
+if(!localStorage.getItem('bg_ver_v3')){
+  const drop=['蘇栩桐','蘇雨桐'];
+  if(staff.some(s=>drop.indexOf(s.name)>=0)){
+    staff=staff.filter(s=>drop.indexOf(s.name)<0);
+    save(KEY_STAFF,staff);
+  }
+  localStorage.setItem('bg_ver_v3','1');
+}
+
+/* 一次性遷移：黃樂婷職位改為收銀 */
+if(!localStorage.getItem('bg_ver_v4')){
+  let hit=false;
+  staff.forEach(x=>{ if(x.name==='黃樂婷' && x.pos!=='收銀'){ x.pos='收銀'; hit=true; } });
+  if(hit) save(KEY_STAFF,staff);
+  localStorage.setItem('bg_ver_v4','1');
+}
+
+/* 一次性遷移：未設定雲端網址就自動填入 */
+if(!localStorage.getItem('bg_ver_v6')){
+  if(!cfg.apiUrl) cfg.apiUrl=SYNC_URL;
+  save(KEY_CFG,cfg);
+  localStorage.setItem('bg_ver_v6','1');
+}
+
+/* 一次性遷移：更新六人職位、倉管改名為貨倉 */
+if(!localStorage.getItem('bg_ver_v5')){
+  const want={'黃可瑤':'經理','吳庭偉':'主任','蔡映常':'貨倉'};
+  let hit=false;
+  staff.forEach(x=>{
+    if(x.pos==='倉管'){ x.pos='貨倉'; hit=true; }
+    if(want[x.name] && x.pos!==want[x.name]){ x.pos=want[x.name]; hit=true; }
+  });
+  if(hit) save(KEY_STAFF,staff);
+  localStorage.setItem('bg_ver_v5','1');
+}
+
+function pad(n){return n<10?'0'+n:''+n;}
+
+/* 自動模式：以「本週星期一」為第一日，offset 可前後移動週數 */
+function mondayOf(base){
+  const d=new Date(base.getFullYear(),base.getMonth(),base.getDate());
+  const w=d.getDay();
+  d.setDate(d.getDate()+ (w===0 ? -6 : 1-w));
+  return d;
+}
+function weekBase(){
+  if(cfg.auto){
+    const m=mondayOf(new Date());
+    m.setDate(m.getDate()+(cfg.offset||0)*7);
+    return m;
+  }
+  return new Date(cfg.start+'T00:00:00');
+}
+function dayCount(){return cfg.auto?7:cfg.days;}
+function iso(i){const b=weekBase();const d=new Date(b.getFullYear(),b.getMonth(),b.getDate());
+  d.setDate(d.getDate()+i);
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function md(isoStr){const p=isoStr.split('-');return (parseInt(p[1])+'月'+parseInt(p[2])+'日');}
+function wk(isoStr){return WEEK[new Date(isoStr+'T00:00:00').getDay()];}
+function dayList(){const a=[];for(let i=0;i<dayCount();i++)a.push(iso(i));return a;}
+function weekTag(){
+  if(!cfg.auto) return '自訂日期';
+  const o=cfg.offset||0;
+  return o===0?'本週':(o===1?'下週':(o===-1?'上週':(o>1?('下 '+o+' 週'):('上 '+(-o)+' 週'))));
+}
+function uid(){return 's'+Math.random().toString(36).slice(2,8);}
+function findStaff(name){return staff.find(s=>s.name.trim()===name.trim());}
+
+/* ============ 畫面：共用抬頭 ============ */
+function paintHead(){
+  document.getElementById('shopTitle').textContent=cfg.shop;
+  const ds=dayList();
+  document.getElementById('rangeSub').textContent=
+    (ds.length? (md(ds[0])+' — '+md(ds[ds.length-1])+'　共 '+ds.length+' 日　·　'+weekTag()) : '');
+  const lbl=document.getElementById('wkLbl');
+  if(lbl) lbl.textContent = ds.length ? ('　'+weekTag()+'：'+md(ds[0])+' – '+md(ds[ds.length-1])+'　') : '';
+  document.getElementById('wkPrev').textContent = cfg.auto ? '‹ 上週' : '‹ 上一段';
+  document.getElementById('wkNext').textContent = cfg.auto ? '下週 ›' : '下一段 ›';
+  document.getElementById('wkNow').style.display = (cfg.auto && (cfg.offset||0)!==0) ? 'inline-block' : 'none';
+}
+
+/* ============ 員工報更 ============ */
+let draft={};   // {'iso':'A1'}
+function paintDayList(){
+  const box=document.getElementById('dayList');
+  const ds=dayList();
+  box.innerHTML = ds.map((d,i)=>`
+    <div class="dayline" style="animation-delay:${i*60}ms">
+      <div class="d"><b>${md(d)}</b><span>${wk(d)}</span></div>
+      <div class="seg" data-day="${d}">
+        <button data-c="A1">A1</button>
+        <button data-c="B1">B1</button>
+        <button data-c="B">B</button>
+        <button data-c="OFF">OFF</button>
+      </div>
+    </div>`).join('');
+  box.querySelectorAll('.seg').forEach(seg=>{
+    seg.querySelectorAll('button').forEach(b=>{
+      b.onclick=()=>{
+        const day=seg.dataset.day;
+        seg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+        b.classList.add('on');
+        draft[day]=b.dataset.c;
+      };
+    });
+  });
+  // 回填已存在嘅報更
+  Object.keys(draft).forEach(d=>{
+    const seg=box.querySelector('.seg[data-day="'+d+'"]');
+    if(!seg) return;
+    const b=seg.querySelector('button[data-c="'+draft[d]+'"]');
+    if(b){seg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');}
+  });
+}
+
+function posIdx(p){const i=POS_ORDER.indexOf(p);return i<0?99:i;}
+
+function bindStaffName(){
+  const sel=document.getElementById('inName');
+  const posBox=document.getElementById('inPos');
+  const other=document.getElementById('inNameOther');
+  /* 名單只放長工；PT／兼職用「唔喺名單」自行填名 */
+  const longs=staff.filter(s=>isLongStaff(s.pos)).sort((a,b)=>posIdx(a.pos)-posIdx(b.pos));
+  sel.innerHTML='<option value="">— 請揀你個名 —</option>'
+    + longs.map(s=>`<option value="${s.name}">${s.name}（${s.pos}）</option>`).join('')
+    + '<option value="__other__">唔喺名單（PT／兼職，自行填名）</option>';
+  posBox.disabled=true; posBox.value='';
+  sel.onchange=()=>{
+    if(sel.value==='__other__'){
+      other.classList.remove('hide'); other.value='';
+      posBox.disabled=false; posBox.value='PT';
+      other.focus();
+      draft={}; paintDayList();
+      return;
+    }
+    other.classList.add('hide'); other.value='';
+    const s=findStaff(sel.value);
+    posBox.disabled=true; posBox.value = s ? s.pos : '';
+    draft = s ? Object.assign({}, shifts[s.id]||{}) : {};
+    paintDayList();
+  };
+}
+
+document.getElementById('btnSubmit').onclick=()=>{
+  const selV=document.getElementById('inName').value;
+  const msg=document.getElementById('msgStaff');
+  msg.className='msg'; msg.textContent='';
+  let name='', pos='';
+  if(selV==='__other__'){
+    name=document.getElementById('inNameOther').value.trim();
+    pos=document.getElementById('inPos').value;
+    if(!name){msg.className='msg err';msg.textContent='請輸入你嘅姓名。';return;}
+    const ex=findStaff(name);
+    if(ex && isLongStaff(ex.pos)){msg.className='msg err';msg.textContent='「'+name+'」係長工，請喺上面名單揀。';return;}
+  } else {
+    if(!selV){msg.className='msg err';msg.textContent='請先喺名單揀你個名（唔喺名單就揀最底嗰項）。';return;}
+    name=selV; const f=findStaff(name); pos=f?f.pos:'';
+  }
+  const keep=Object.keys(draft);
+  if(!keep.length){msg.className='msg err';msg.textContent='請最少揀一日更。唔返工嘅日子請揀 OFF。';return;}
+
+  let s=findStaff(name);
+  if(!s){ s={id:uid(),name:name,pos:pos}; staff.push(s); save(KEY_STAFF,staff); }
+  else { s.pos=pos; save(KEY_STAFF,staff); }
+
+  shifts[s.id]=Object.assign({}, draft);
+  save(KEY_SHIFT,shifts);
+  markStaff(s);
+  Object.keys(draft).forEach(d=>markCell(s.id,d,draft[d]));
+
+  const detail=Object.keys(shifts[s.id]).sort().map(d=>md(d)+' '+shifts[s.id][d]).join('、');
+  msg.className='msg ok';
+  msg.textContent='已記錄：'+name+'（'+pos+'）— '+detail+'。想改嘅話再提交一次就會覆蓋。';
+  paintHead();
+};
+
+/* ============ 週切換 ============ */
+function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function refresh(){ draft={}; paintHead(); paintDayList(); if(adminOK) paintGrid(); }
+function shiftWeek(n){
+  if(cfg.auto){ cfg.offset=(cfg.offset||0)+n; }
+  else { const d=new Date(cfg.start+'T00:00:00'); d.setDate(d.getDate()+n*7); cfg.start=ymd(d); }
+  save(KEY_CFG,cfg); refresh();
+}
+document.getElementById('wkPrev').onclick=()=>shiftWeek(-1);
+document.getElementById('wkNext').onclick=()=>shiftWeek(1);
+document.getElementById('wkNow').onclick=()=>{ cfg.offset=0; save(KEY_CFG,cfg); refresh(); };
+
+/* ============ 雲端同步（Google Apps Script） ============ */
+const KEY_CTS='bg_cts_v1', KEY_STS='bg_sts_v1', KEY_GTS='bg_gts_v1';
+let cellTs=load(KEY_CTS,{}), staffTs=load(KEY_STS,{}), gTs=load(KEY_GTS,{});
+let remoteHasPin=false, pinPushed=false;
+let pendingRows=[], pushTimer=null, pushing=false;
+
+function setSync(txt,kind){
+  const el=document.getElementById('syncTag');
+  if(!el) return;
+  el.textContent=txt;
+  el.className='synctag'+(kind?(' '+kind):'');
+}
+
+function markCell(sid,day,v){
+  const ts=Date.now(), k=sid+'|'+day;
+  cellTs[k]=ts; save(KEY_CTS,cellTs);
+  queueRow({key:'c|'+sid+'|'+day, value:v||'', ts:ts});
+}
+function markStaff(st){
+  const ts=Date.now();
+  staffTs[st.id]=ts; save(KEY_STS,staffTs);
+  queueRow({key:'s|'+st.id,
+    value:JSON.stringify({id:st.id,name:st.name,pos:st.pos,hide:!!st.hide}), ts:ts});
+}
+function markGlobal(k,v){
+  const ts=Date.now();
+  gTs[k]=ts; save(KEY_GTS,gTs);
+  queueRow({key:'g|'+k, value:String(v), ts:ts});
+}
+
+function queueRow(r){
+  pendingRows=pendingRows.filter(x=>x.key!==r.key);
+  pendingRows.push(r);
+  if(!cfg.apiUrl) return;
+  clearTimeout(pushTimer);
+  pushTimer=setTimeout(flushRows,900);
+}
+async function flushRows(){
+  if(!cfg.apiUrl || !pendingRows.length) return;
+  const rows=pendingRows.slice();
+  pendingRows=[];
+  await pushRows(rows);
+}
+async function pushRows(rows){
+  if(!cfg.apiUrl || !rows.length) return;
+  pushing=true;
+  const body=JSON.stringify({op:'push',rows:rows});
+  let sent=false;
+  try{
+    await fetch(cfg.apiUrl,{method:'POST',body:body,headers:{'Content-Type':'text/plain;charset=utf-8'}});
+    sent=true;
+  }catch(e){
+    try{ await fetch(cfg.apiUrl,{method:'POST',body:body,mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'}}); sent=true; }
+    catch(e2){ pendingRows=rows.concat(pendingRows); }
+  }
+  pushing=false;
+  if(sent) setSync('已同步 '+new Date().toLocaleTimeString('zh-HK',{hour:'2-digit',minute:'2-digit'}),'ok');
+  else setSync('同步失敗，稍後重試','err');
+}
+
+function pullRemote(cb){
+  if(!cfg.apiUrl){ setSync('本機儲存'); cb&&cb(false); return; }
+  const name='__bgSync'+Math.random().toString(36).slice(2);
+  const sc=document.createElement('script');
+  let done=false;
+  function clean(){ done=true; try{delete window[name];}catch(e){} sc.remove(); }
+  window[name]=data=>{
+    try{ mergeRemote((data&&data.rows)||[]); }catch(e){}
+    clean(); setSync('已同步 '+new Date().toLocaleTimeString('zh-HK',{hour:'2-digit',minute:'2-digit'}),'ok');
+    cb&&cb(true);
+  };
+  sc.onerror=()=>{ clean(); setSync('讀取失敗，檢查網址','err'); cb&&cb(false); };
+  sc.src=cfg.apiUrl+(cfg.apiUrl.indexOf('?')>=0?'&':'?')+'action=pull&callback='+name+'&t='+Date.now();
+  document.body.appendChild(sc);
+  setTimeout(()=>{ if(!done){ clean(); setSync('連線逾時','err'); cb&&cb(false); } },12000);
+}
+
+function mergeRemote(rows){
+  let changed=false;
+  rows.forEach(r=>{
+    if(!r||!r.key) return;
+    const ts=Number(r.ts)||0;
+    if(r.key.indexOf('c|')===0){
+      const parts=r.key.split('|'), sid=parts[1], day=parts[2], lk=sid+'|'+day;
+      if((cellTs[lk]||0)<ts){
+        shifts[sid]=shifts[sid]||{};
+        if(r.value) shifts[sid][day]=r.value; else delete shifts[sid][day];
+        cellTs[lk]=ts; changed=true;
+      }
+    } else if(r.key.indexOf('g|')===0){
+      const k=r.key.slice(2);
+      if(k==='pin') remoteHasPin=true;
+      if((gTs[k]||0)<ts){
+        if(k==='pin') cfg.pin=String(r.value||'');
+        if(k==='shop' && r.value) cfg.shop=String(r.value);
+        gTs[k]=ts; save(KEY_GTS,gTs); save(KEY_CFG,cfg); changed=true;
+      }
+    } else if(r.key.indexOf('s|')===0){
+      const sid=r.key.slice(2);
+      if((staffTs[sid]||0)>=ts) return;
+      let o; try{ o=JSON.parse(r.value); }catch(e){ return; }
+      if(!o||!o.id) return;
+      const ex=staff.find(x=>x.id===sid);
+      if(ex){ ex.name=o.name; ex.pos=o.pos; ex.hide=!!o.hide; }
+      else { staff.push({id:o.id,name:o.name,pos:o.pos,hide:!!o.hide}); }
+      staffTs[sid]=ts; changed=true;
+    }
+  });
+  if(changed){
+    save(KEY_SHIFT,shifts); save(KEY_STAFF,staff); save(KEY_CTS,cellTs); save(KEY_STS,staffTs);
+    paintHead(); bindStaffName(); paintDayList();
+    if(adminOK){ paintGrid(); }
+  }
+  if(!remoteHasPin && !pinPushed && cfg.pin){
+    pinPushed=true;
+    markGlobal('pin', cfg.pin);
+  }
+}
+
+document.getElementById('btnTestApi').onclick=()=>{
+  const v=document.getElementById('setApi').value.trim();
+  if(!v){ setSync('請先貼上網址','warn'); return; }
+  const old=cfg.apiUrl; cfg.apiUrl=v;
+  setSync('測試中…','warn');
+  pullRemote(ok=>{ if(!ok) cfg.apiUrl=old; });
+};
+
+/* 自動拉取 */
+setInterval(()=>{ if(cfg.apiUrl && document.visibilityState==='visible') pullRemote(); }, 20000);
+
+
+/* ============ 後台 ============ */
+function shownStaff(){ return staff.filter(s=>!s.hide); }
+
+function paintGrid(){
+  const ds=dayList();
+  const t=document.getElementById('grid');
+  let html='<thead><tr><th style="width:74px">職位</th><th style="width:96px">姓名</th>';
+  ds.forEach(d=>{html+=`<th class="dh"><b>${md(d)}</b><span>${wk(d)}</span></th>`;});
+  html+='</tr></thead><tbody>';
+
+  const ordered=shownStaff().sort((a,b)=>POS_ORDER.indexOf(a.pos)-POS_ORDER.indexOf(b.pos));
+  ordered.forEach(s=>{
+    html+=`<tr><td class="pos">${s.pos}</td><td class="nm">${s.name}</td>`;
+    ds.forEach(d=>{
+      const v=(shifts[s.id]&&shifts[s.id][d])||'';
+      html+=`<td class="cell ${v||'blank'}"><select data-sid="${s.id}" data-day="${d}">
+        <option value="" ${v===''?'selected':''}>—</option>
+        ${CODES.map(c=>`<option value="${c}" ${v===c?'selected':''}>${c}</option>`).join('')}
+      </select></td>`;
+    });
+    html+='</tr>';
+  });
+  html+='</tbody>';
+  t.innerHTML=html;
+
+  t.querySelectorAll('select').forEach(sel=>{
+    sel.onchange=()=>{
+      const sid=sel.dataset.sid, day=sel.dataset.day, v=sel.value;
+      shifts[sid]=shifts[sid]||{};
+      if(v) shifts[sid][day]=v; else delete shifts[sid][day];
+      save(KEY_SHIFT,shifts);
+      markCell(sid,day,v);
+      const td=sel.closest('td');
+      td.className='cell '+(v||'blank');
+      paintStat();
+    };
+  });
+  paintStat();
+  if(!document.getElementById('ptBox').classList.contains('hide')) paintPTList();
+}
+
+function paintStat(){
+  const ds=dayList();
+  let total=0, filled=0, off=0;
+  const vis=shownStaff();
+  vis.forEach(s=>{ ds.forEach(d=>{ const v=shifts[s.id]&&shifts[s.id][d];
+    if(v){total++; if(v==='OFF')off++;} }); });
+  filled=total;
+  document.getElementById('statLine').innerHTML=
+    `同事 <b>${vis.length}</b> 人　·　已填更次 <b>${filled}</b> 格　·　OFF <b>${off}</b> 格　·　空格 <b>${vis.length*ds.length-filled}</b>`;
+}
+
+function openAdmin(){
+  document.getElementById('gateBox').classList.add('hide');
+  document.getElementById('adminBody').classList.remove('hide');
+  document.getElementById('btnLogout').classList.remove('hide');
+  paintGrid();
+}
+
+document.getElementById('btnLogin').onclick=()=>{
+  const v=document.getElementById('inPin').value.trim();
+  const m=document.getElementById('msgGate');
+  if(v===cfg.pin){ adminOK=true; openAdmin(); }
+  else { m.className='msg err'; m.textContent='密碼唔啱，再試一次。'; }
+};
+
+document.getElementById('btnLogout').onclick=()=>{
+  adminOK=false;
+  document.getElementById('adminBody').classList.add('hide');
+  document.getElementById('gateBox').classList.remove('hide');
+  document.getElementById('inPin').value='';
+};
+
+/* 設定 / 加人 / 備份 */
+document.getElementById('btnSetting').onclick=()=>{
+  const b=document.getElementById('setBox'); b.classList.toggle('hide');
+  if(!b.classList.contains('hide')){
+    document.getElementById('setShop').value=cfg.shop;
+    document.getElementById('setStart').value=cfg.start;
+    document.getElementById('setDays').value=cfg.days;
+    document.getElementById('setPin').value=cfg.pin;
+    document.getElementById('setAuto').checked=!!cfg.auto;
+    document.getElementById('setApi').value=cfg.apiUrl||'';
+    syncAutoUI();
+  }
+};
+function syncAutoUI(){
+  const auto=document.getElementById('setAuto').checked;
+  document.getElementById('setStart').disabled=auto;
+  document.getElementById('setDays').disabled=auto;
+  document.getElementById('setStart').style.opacity=auto?0.5:1;
+  document.getElementById('setDays').style.opacity=auto?0.5:1;
+}
+document.getElementById('setAuto').onchange=syncAutoUI;
+
+document.getElementById('btnSaveSet').onclick=()=>{
+  cfg.shop=document.getElementById('setShop').value.trim()||'啟德店';
+  cfg.auto=document.getElementById('setAuto').checked;
+  if(!cfg.auto){
+    cfg.start=document.getElementById('setStart').value||cfg.start;
+    cfg.days=Math.max(1,Math.min(31,parseInt(document.getElementById('setDays').value)||7));
+  }
+  cfg.offset=0;
+  const p=document.getElementById('setPin').value.trim();
+  const oldPin=cfg.pin, oldShop=cfg.shop;
+  if(p) cfg.pin=p;
+  cfg.apiUrl=document.getElementById('setApi').value.trim();
+  save(KEY_CFG,cfg);
+  if(cfg.pin!==oldPin) markGlobal('pin', cfg.pin);
+  if(cfg.shop!==oldShop) markGlobal('shop', cfg.shop);
+  setSync(cfg.apiUrl?'連接中…':'本機儲存');
+  paintHead(); paintGrid(); paintDayList();
+  const m=document.getElementById('msgSet'); m.className='msg ok';
+  m.textContent= cfg.auto ? '設定已儲存，之後自動跟隨本週日期。' : '設定已儲存。';
+};
+
+function paintPTList(){
+  const box=document.getElementById('ptList');
+  if(!box) return;
+  const pts=staff.filter(s=>!isLongStaff(s.pos));
+  if(!pts.length){ box.innerHTML='<p class="tip" style="margin:0">暫時未有兼職同事（PT 喺前台自行填名報更後會出現喺呢度）。</p>'; return; }
+  box.innerHTML=pts.map(s=>`
+    <label style="display:flex;align-items:center;gap:9px;padding:9px 2px;border-bottom:1px solid #F1F3F5;font-size:14px">
+      <input type="checkbox" data-pt="${s.id}" style="width:19px;height:19px;flex:none" ${s.hide?'':'checked'}>
+      <span style="font-weight:600">${s.name}</span>
+      <span style="color:#7F8C8D;font-size:12.5px">${s.pos}</span>
+      ${s.hide?'<span style="margin-left:auto;color:#C0392B;font-size:12px;font-weight:700">已隱藏</span>':''}
+    </label>`).join('');
+  box.querySelectorAll('input[data-pt]').forEach(cb=>{
+    cb.onchange=()=>{
+      const s=staff.find(x=>x.id===cb.dataset.pt);
+      if(!s) return;
+      s.hide=!cb.checked;
+      save(KEY_STAFF,staff);
+      markStaff(s);
+      paintPTList(); paintGrid();
+    };
+  });
+}
+
+document.getElementById('btnPT').onclick=()=>{
+  const b=document.getElementById('ptBox'); b.classList.toggle('hide');
+  if(!b.classList.contains('hide')) paintPTList();
+};
+
+document.getElementById('btnAddStaff').onclick=()=>{
+  const b=document.getElementById('addBox'); b.classList.toggle('hide');
+};
+document.getElementById('btnSaveStaff').onclick=()=>{
+  const n=document.getElementById('addName').value.trim();
+  const p=document.getElementById('addPos').value;
+  const m=document.getElementById('msgAdd');
+  if(!n){m.className='msg err';m.textContent='請填姓名。';return;}
+  if(findStaff(n)){m.className='msg err';m.textContent='呢個名已經喺名單。';return;}
+  const ns={id:uid(),name:n,pos:p}; staff.push(ns); save(KEY_STAFF,staff);
+  markStaff(ns);
+  document.getElementById('addName').value='';
+  bindStaffName(); paintGrid();
+  m.className='msg ok'; m.textContent='已加入：'+n+'（'+p+'）。';
+};
+
+document.getElementById('btnBackup').onclick=()=>{
+  const data={cfg:cfg,staff:staff,shifts:shifts,saved_at:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  downloadBlob(blob,'報更備份_'+cfg.shop+'_'+cfg.start+'.json');
+};
+
+document.getElementById('btnRestore').onclick=()=>{
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='.json';
+  inp.onchange=()=>{
+    const f=inp.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>{
+      try{
+        const d=JSON.parse(r.result);
+        if(d.cfg) {cfg=Object.assign(defCfg(),d.cfg); save(KEY_CFG,cfg);}
+        if(d.staff){staff=d.staff; save(KEY_STAFF,staff);}
+        if(d.shifts){shifts=d.shifts; save(KEY_SHIFT,shifts);}
+        paintHead(); paintGrid();
+        const m=document.getElementById('msgAdmin'); m.className='msg ok'; m.textContent='已匯入備份資料。';
+      }catch(e){
+        const m=document.getElementById('msgAdmin'); m.className='msg err'; m.textContent='檔案格式唔啱。';
+      }
+    };
+    r.readAsText(f);
+  };
+  inp.click();
+};
+
+/* ============ 匯出 Excel（排版照參考圖）============ */
+function downloadBlob(blob,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+}
+
+const STYLE_MAP={
+  'A':{fill:'FFE2EFDA',font:'FF1E8449'},
+  'A1':{fill:'FFFCE4D6',font:'FFCA6510'},
+  'B':{fill:'FFDDEBF7',font:'FF1F6FA8'},
+  'B1':{fill:'FFE4DFEC',font:'FF7D3C98'},
+  'OFF':{fill:'FFFFFF00',font:'FF000000'},
+  '':{fill:'FFFFFFFF',font:'FF808080'}
+};
+/* 長工＝非 PT／兼職；長工 OFF 用黃底紅字 */
+function isLongStaff(pos){
+  const p=(pos||'').toUpperCase();
+  return !(p.indexOf('PT')>=0 || p.indexOf('兼職')>=0 || p.indexOf('PART')>=0);
+}
+const OFF_FONT_LONG='FFC00000';
+
+function fileBase(){
+  const ds=dayList();
+  const s=ds[0].slice(5).replace('-',''), e=ds[ds.length-1].slice(5).replace('-','');
+  return '報更表_'+cfg.shop+'_'+s+'-'+e;
+}
+
+document.getElementById('btnExport').onclick=()=>{
+  if(!adminOK){ alert('請先登入後台'); return; }
+  if(window.ExcelJS) exportXLSX();
+  else exportXLS();
+};
+
+async function exportXLSX(){
+  const ds=dayList();
+  const wb=new ExcelJS.Workbook();
+  const ws=wb.addWorksheet('報更表');
+  const cols=[{width:9},{width:13}]; ds.forEach(()=>cols.push({width:13}));
+  ws.columns=cols;
+
+  const lastCol=2+ds.length;
+  // 標題
+  ws.mergeCells(1,1,1,lastCol);
+  const titleCell=ws.getCell(1,1);
+  titleCell.value=cfg.shop;
+  titleCell.font={name:'Microsoft JhengHei',size:20,bold:true,color:{argb:'FFC0392B'}};
+  titleCell.alignment={horizontal:'center',vertical:'middle'};
+  ws.getRow(1).height=34;
+
+  // 表頭兩行
+  ws.getCell(2,1).value='職位'; ws.getCell(2,2).value='姓名';
+  ds.forEach((d,i)=>{ ws.getCell(2,3+i).value=md(d); });
+  ws.getCell(3,1).value='';
+  ws.getCell(3,2).value='';
+  ds.forEach((d,i)=>{ ws.getCell(3,3+i).value=wk(d); });
+
+  const headBorder={
+    top:{style:'thin',color:{argb:'FFBFBFBF'}},bottom:{style:'thin',color:{argb:'FFBFBFBF'}},
+    left:{style:'thin',color:{argb:'FFBFBFBF'}},right:{style:'thin',color:{argb:'FFBFBFBF'}}
+  };
+  for(let r=2;r<=3;r++){
+    for(let c=1;c<=lastCol;c++){
+      const cell=ws.getCell(r,c);
+      cell.border=headBorder;
+      cell.alignment={horizontal:'center',vertical:'middle'};
+      cell.font={name:'Microsoft JhengHei',size:11,bold:(r===2)};
+      if(r===2) cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF0F2F5'}};
+      if(c>2 && r===3) cell.font={name:'Microsoft JhengHei',size:10,bold:false,color:{argb:'FF808080'}};
+    }
+  }
+  ws.getRow(2).height=24; ws.getRow(3).height=20;
+
+  // 名單
+  const ordered=shownStaff().sort((a,b)=>POS_ORDER.indexOf(a.pos)-POS_ORDER.indexOf(b.pos));
+  ordered.forEach((s,ri)=>{
+    const row=4+ri;
+    ws.getCell(row,1).value=s.pos;
+    ws.getCell(row,2).value=s.name;
+    ds.forEach((d,i)=>{
+      const raw=(shifts[s.id]&&shifts[s.id][d])||'';
+      const ptOff = (raw==='OFF') && !isLongStaff(s.pos);   /* PT 揀 OFF：匯出留空白格 */
+      const v = ptOff ? '' : raw;
+      const cell=ws.getCell(row,3+i);
+      cell.value=v||'';
+      const st=STYLE_MAP[v]||STYLE_MAP[''];
+      cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:st.fill}};
+      const isOffLong = (v==='OFF') && isLongStaff(s.pos);
+      cell.font={name:'Microsoft JhengHei',size:11,bold:!!v,
+        color:{argb: ptOff ? 'FF808080' : (isOffLong ? OFF_FONT_LONG : st.font)}};
+    });
+    for(let c=1;c<=lastCol;c++){
+      const cell=ws.getCell(row,c);
+      cell.border=headBorder;
+      cell.alignment={horizontal:(c===2?'left':'center'),vertical:'middle',indent:(c===2?1:0)};
+      if(c<=2){
+        cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFAFBFC'}};
+        cell.font={name:'Microsoft JhengHei',size:11,bold:(c===2)};
+      }
+    }
+    ws.getRow(row).height=26;
+  });
+
+  ws.views=[{state:'frozen',xSplit:2,ySplit:3}];
+  const buf=await wb.xlsx.writeBuffer();
+  downloadBlob(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),
+    fileBase()+'.xlsx');
+}
+
+/* 冇載入 ExcelJS 時：帶格式嘅 .xls（Excel／WPS 都開得） */
+function exportXLS(){
+  const ds=dayList();
+  const colors={'A':['#E2EFDA','#1E8449'],'A1':['#FCE4D6','#CA6510'],
+                'B':['#DDEBF7','#1F6FA8'],'B1':['#E4DFEC','#7D3C98'],
+                'OFF':['#FFFF00','#000000']};
+  let t='<table border="1" cellspacing="0" style="border-collapse:collapse;font-family:Microsoft JhengHei">';
+  t+=`<tr><td colspan="${2+ds.length}" style="text-align:center;font-size:20px;color:#C0392B;font-weight:bold;height:34px">${cfg.shop}</td></tr>`;
+  t+='<tr style="background:#F0F2F5;font-weight:bold;text-align:center">';
+  t+='<td>職位</td><td>姓名</td>';
+  ds.forEach(d=>{t+=`<td>${md(d)}</td>`;});
+  t+='</tr><tr style="text-align:center;color:#808080">';
+  t+='<td></td><td></td>';
+  ds.forEach(d=>{t+=`<td>${wk(d)}</td>`;});
+  t+='</tr>';
+
+  const ordered=shownStaff().sort((a,b)=>POS_ORDER.indexOf(a.pos)-POS_ORDER.indexOf(b.pos));
+  ordered.forEach(s=>{
+    t+='<tr style="text-align:center">';
+    t+=`<td style="background:#FAFBFC">${s.pos}</td>`;
+    t+=`<td style="background:#FAFBFC;text-align:left;font-weight:bold">${s.name}</td>`;
+    ds.forEach(d=>{
+      const raw=(shifts[s.id]&&shifts[s.id][d])||'';
+      const ptOff=(raw==='OFF') && !isLongStaff(s.pos);
+      const v=ptOff?'':raw;
+      const c=colors[v];
+      const offLong=(v==='OFF' && isLongStaff(s.pos));
+      const st=c? `background:${c[0]};color:${offLong?'#C00000':c[1]};font-weight:bold` : '';
+      t+=`<td style="${st};height:26px">${v}</td>`;
+    });
+    t+='</tr>';
+  });
+  t+='</table>';
+
+  const html='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8">'
+    +'<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>'
+    +'<x:Name>報更表</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>'
+    +'</x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body>'
+    + t +'</body></html>';
+  downloadBlob(new Blob(['\ufeff'+html],{type:'application/vnd.ms-excel'}), fileBase()+'.xls');
+}
+
+/* ============ 路由 ============ */
+function route(){
+  const isAdmin=location.hash.indexOf('admin')>=0;
+  document.getElementById('viewStaff').classList.toggle('hide',isAdmin);
+  document.getElementById('viewAdmin').classList.toggle('hide',!isAdmin);
+  document.getElementById('navStaff').classList.toggle('on',!isAdmin);
+  document.getElementById('navAdmin').classList.toggle('on',isAdmin);
+  if(isAdmin && adminOK) openAdmin();
+  window.scrollTo(0,0);
+}
+
+paintHead();
+paintDayList();
+bindStaffName();
+route();
+if(cfg.apiUrl){ setSync('連接中…','warn'); pullRemote(); }
+window.addEventListener('hashchange',route);
+
+/* ===== 按鈕漣漪特效 ===== */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button,a.navbtn');
+  if(!b||b.disabled) return;
+  const r=document.createElement('span');
+  r.className='ripple';
+  const rect=b.getBoundingClientRect();
+  const size=Math.max(rect.width,rect.height)*1.4;
+  r.style.width=size+'px'; r.style.height=size+'px';
+  r.style.left=(e.clientX-rect.left-size/2)+'px';
+  r.style.top=(e.clientY-rect.top-size/2)+'px';
+  b.appendChild(r);
+  setTimeout(()=>{ try{r.remove();}catch(x){} },820);
+},true);
+</script>
+</body>
+</html>
