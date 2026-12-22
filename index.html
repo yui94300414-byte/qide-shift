@@ -174,7 +174,7 @@ footer{text-align:center;color:#AAB2BA;font-size:11.5px;margin-top:24px}
         </div>
         <div>
           <label class="f">更次說明</label>
-          <input type="text" value="A1 上半更／B1 下半更／B 全日更" readonly style="color:#7F8C8D;font-size:13px">
+          <input type="text" value="A 全日（管理層）／A1 上半更／B1 下半更／B 全日更" readonly style="color:#7F8C8D;font-size:13px">
         </div>
       </div>
 
@@ -405,6 +405,7 @@ function paintDayList(){
     <div class="dayline" style="animation-delay:${i*60}ms">
       <div class="d"><b>${md(d)}</b><span>${wk(d)}</span></div>
       <div class="seg" data-day="${d}">
+        <button data-c="A">A</button>
         <button data-c="A1">A1</button>
         <button data-c="B1">B1</button>
         <button data-c="B">B</button>
