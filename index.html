@@ -703,6 +703,7 @@ function openAdmin(){
   document.getElementById('gateBox').classList.add('hide');
   document.getElementById('adminBody').classList.remove('hide');
   document.getElementById('btnLogout').classList.remove('hide');
+  paintHead();
   paintGrid();
 }
 
@@ -718,6 +719,7 @@ document.getElementById('btnLogout').onclick=()=>{
   document.getElementById('adminBody').classList.add('hide');
   document.getElementById('gateBox').classList.remove('hide');
   document.getElementById('inPin').value='';
+  paintHead();
 };
 
 /* 設定 / 加人 / 備份 */
