@@ -100,6 +100,7 @@ td.blank{background:#fff}
 .weekbar button:active{transform:scale(.98);background:#F4F5F7}
 .weekbar #wkNow{border-style:dashed;color:var(--red);font-size:12px}
 .weekbar .lbl{font-weight:700;font-size:13.5px;color:var(--ink);white-space:nowrap}
+.weekbar .wkLock{font-size:12px;color:#95A5A6;background:#F4F5F7;border-radius:999px;padding:5px 11px;white-space:nowrap}
 
 /* ===== 動感效果 ===== */
 @keyframes softIn{from{transform:scale(.94);opacity:.55}to{transform:scale(1);opacity:1}}
@@ -150,6 +151,7 @@ footer{text-align:center;color:#AAB2BA;font-size:11.5px;margin-top:24px}
     <span class="lbl" id="wkLbl"></span>
     <button id="wkNext">下週 ›</button>
     <button id="wkNow" class="now">返本週</button>
+    <span class="wkLock" id="wkLock">🔒 週次由店長設定</span>
   </div>
 
   <!-- ===================== 員工報更 ===================== -->
@@ -360,10 +362,12 @@ function mondayOf(base){
   d.setDate(d.getDate()+ (w===0 ? -6 : 1-w));
   return d;
 }
+/* 只有後台（adminOK）可以睇其他週；員工一律鎖定本週，改唔到日期 */
+function navOffset(){ return adminOK ? (cfg.offset||0) : 0; }
 function weekBase(){
   if(cfg.auto){
     const m=mondayOf(new Date());
-    m.setDate(m.getDate()+(cfg.offset||0)*7);
+    m.setDate(m.getDate()+navOffset()*7);
     return m;
   }
   return new Date(cfg.start+'T00:00:00');
@@ -377,7 +381,7 @@ function wk(isoStr){return WEEK[new Date(isoStr+'T00:00:00').getDay()];}
 function dayList(){const a=[];for(let i=0;i<dayCount();i++)a.push(iso(i));return a;}
 function weekTag(){
   if(!cfg.auto) return '自訂日期';
-  const o=cfg.offset||0;
+  const o=navOffset();
   return o===0?'本週':(o===1?'下週':(o===-1?'上週':(o>1?('下 '+o+' 週'):('上 '+(-o)+' 週'))));
 }
 function uid(){return 's'+Math.random().toString(36).slice(2,8);}
@@ -393,7 +397,14 @@ function paintHead(){
   if(lbl) lbl.textContent = ds.length ? ('　'+weekTag()+'：'+md(ds[0])+' – '+md(ds[ds.length-1])+'　') : '';
   document.getElementById('wkPrev').textContent = cfg.auto ? '‹ 上週' : '‹ 上一段';
   document.getElementById('wkNext').textContent = cfg.auto ? '下週 ›' : '下一段 ›';
-  document.getElementById('wkNow').style.display = (cfg.auto && (cfg.offset||0)!==0) ? 'inline-block' : 'none';
+  document.getElementById('wkNow').style.display = (cfg.auto && navOffset()!==0) ? 'inline-block' : 'none';
+  /* 週次只有後台改得到；員工只見到本週日期，冇掣 */
+  const nav=document.querySelector('.weekbar');
+  if(nav) nav.classList.toggle('ro',!adminOK);
+  document.getElementById('wkPrev').style.display = adminOK ? '' : 'none';
+  document.getElementById('wkNext').style.display = adminOK ? '' : 'none';
+  const lock=document.getElementById('wkLock');
+  if(lock) lock.style.display = adminOK ? 'none' : 'inline-block';
 }
 
 /* ============ 員工報更 ============ */
@@ -496,6 +507,7 @@ document.getElementById('btnSubmit').onclick=()=>{
 function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
 function refresh(){ draft={}; paintHead(); paintDayList(); if(adminOK) paintGrid(); }
 function shiftWeek(n){
+  if(!adminOK){ paintHead(); return; }   /* 員工唔可以改週次 */
   if(cfg.auto){ cfg.offset=(cfg.offset||0)+n; }
   else { const d=new Date(cfg.start+'T00:00:00'); d.setDate(d.getDate()+n*7); cfg.start=ymd(d); }
   save(KEY_CFG,cfg); refresh();
