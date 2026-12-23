@@ -241,6 +241,19 @@ footer{text-align:center;color:#AAB2BA;font-size:11.5px;margin-top:24px}
           <div><label class="f">顯示天數</label><input type="number" id="setDays" min="1" max="31"></div>
           <div><label class="f">管理密碼</label><input type="text" id="setPin"></div>
         </div>
+        <label class="f">開放員工報更嘅星期</label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <select id="setOpenWeek" style="flex:1;min-width:150px">
+            <option value="-2">上 2 週</option>
+            <option value="-1">上週</option>
+            <option value="0">本週</option>
+            <option value="1">下週</option>
+            <option value="2">下 2 週</option>
+            <option value="3">下 3 週</option>
+          </select>
+          <button class="btn small ghost" id="btnUseNow" type="button">用我而家睇緊嗰週</button>
+        </div>
+        <p class="tip" style="margin:6px 0 0">員工前台只會見到呢一週嘅日期，亦只能喺呢一週提交報更；轉咗星期會自動同步到所有裝置。</p>
         <label class="f">雲端同步網址（Google Apps Script）</label>
         <input type="text" id="setApi" placeholder="https://script.google.com/macros/s/…/exec">
         <p class="tip" style="margin:6px 0 0">貼上就會自動跨裝置同步；留空＝只用本機儲存。</p>
@@ -286,7 +299,7 @@ const WEEK=['星期日','星期一','星期二','星期三','星期四','星期�
 const CODES=['A','A1','B','B1','OFF'];
 
 const SYNC_URL='https://script.google.com/macros/s/AKfycbzxUrvrMEwwklfMT5PvwGBWvvR6WCr6aZFVlaDl_jN3fAzIh14_erPufES-NaIiOLs/exec';
-function defCfg(){return {shop:'啟德店',start:'2026-12-21',days:7,pin:'8888',auto:true,offset:0,apiUrl:SYNC_URL};}
+function defCfg(){return {shop:'啟德店',start:'2026-12-21',days:7,pin:'8888',auto:true,offset:0,openWeek:0,apiUrl:SYNC_URL};}
 function load(k,def){try{const v=JSON.parse(localStorage.getItem(k));return v||def;}catch(e){return def;}}
 function save(k,v){localStorage.setItem(k,JSON.stringify(v));}
 
@@ -362,8 +375,15 @@ function mondayOf(base){
   d.setDate(d.getDate()+ (w===0 ? -6 : 1-w));
   return d;
 }
-/* 只有後台（adminOK）可以睇其他週；員工一律鎖定本週，改唔到日期 */
-function navOffset(){ return adminOK ? (cfg.offset||0) : 0; }
+/* 後台可以自由前後睇；員工只會見到後台指定「開放報更」嘅一週 */
+function navOffset(){
+  if(adminOK) return cfg.offset||0;
+  return cfg.auto ? (Number(cfg.openWeek)||0) : 0;
+}
+function weekName(o){
+  o=Number(o)||0;
+  return o===0?'本週':(o===1?'下週':(o===-1?'上週':(o>1?('下 '+o+' 週'):('上 '+(-o)+' 週'))));
+}
 function weekBase(){
   if(cfg.auto){
     const m=mondayOf(new Date());
@@ -381,8 +401,7 @@ function wk(isoStr){return WEEK[new Date(isoStr+'T00:00:00').getDay()];}
 function dayList(){const a=[];for(let i=0;i<dayCount();i++)a.push(iso(i));return a;}
 function weekTag(){
   if(!cfg.auto) return '自訂日期';
-  const o=navOffset();
-  return o===0?'本週':(o===1?'下週':(o===-1?'上週':(o>1?('下 '+o+' 週'):('上 '+(-o)+' 週'))));
+  return weekName(navOffset());
 }
 function uid(){return 's'+Math.random().toString(36).slice(2,8);}
 function findStaff(name){return staff.find(s=>s.name.trim()===name.trim());}
@@ -397,14 +416,17 @@ function paintHead(){
   if(lbl) lbl.textContent = ds.length ? ('　'+weekTag()+'：'+md(ds[0])+' – '+md(ds[ds.length-1])+'　') : '';
   document.getElementById('wkPrev').textContent = cfg.auto ? '‹ 上週' : '‹ 上一段';
   document.getElementById('wkNext').textContent = cfg.auto ? '下週 ›' : '下一段 ›';
-  document.getElementById('wkNow').style.display = (cfg.auto && navOffset()!==0) ? 'inline-block' : 'none';
-  /* 週次只有後台改得到；員工只見到本週日期，冇掣 */
+  document.getElementById('wkNow').style.display = (adminOK && cfg.auto && (cfg.offset||0)!==0) ? 'inline-block' : 'none';
+  /* 週次只有後台改得到；員工只見到後台開放嘅一週，冇掣 */
   const nav=document.querySelector('.weekbar');
   if(nav) nav.classList.toggle('ro',!adminOK);
   document.getElementById('wkPrev').style.display = adminOK ? '' : 'none';
   document.getElementById('wkNext').style.display = adminOK ? '' : 'none';
   const lock=document.getElementById('wkLock');
-  if(lock) lock.style.display = adminOK ? 'none' : 'inline-block';
+  if(lock){
+    lock.style.display = adminOK ? 'none' : 'inline-block';
+    lock.textContent = cfg.auto ? ('🔒 只可報「'+weekName(navOffset())+'」') : '🔒 只可報指定日期';
+  }
 }
 
 /* ============ 員工報更 ============ */
@@ -611,6 +633,7 @@ function mergeRemote(rows){
       if((gTs[k]||0)<ts){
         if(k==='pin') cfg.pin=String(r.value||'');
         if(k==='shop' && r.value) cfg.shop=String(r.value);
+        if(k==='openWeek') cfg.openWeek=Number(r.value)||0;
         gTs[k]=ts; save(KEY_GTS,gTs); save(KEY_CFG,cfg); changed=true;
       }
     } else if(r.key.indexOf('s|')===0){
@@ -732,6 +755,7 @@ document.getElementById('btnSetting').onclick=()=>{
     document.getElementById('setPin').value=cfg.pin;
     document.getElementById('setAuto').checked=!!cfg.auto;
     document.getElementById('setApi').value=cfg.apiUrl||'';
+    document.getElementById('setOpenWeek').value=String(Number(cfg.openWeek)||0);
     syncAutoUI();
   }
 };
@@ -751,6 +775,8 @@ document.getElementById('btnSaveSet').onclick=()=>{
     cfg.start=document.getElementById('setStart').value||cfg.start;
     cfg.days=Math.max(1,Math.min(31,parseInt(document.getElementById('setDays').value)||7));
   }
+  const oldOpen=Number(cfg.openWeek)||0;
+  cfg.openWeek=Number(document.getElementById('setOpenWeek').value)||0;
   cfg.offset=0;
   const p=document.getElementById('setPin').value.trim();
   const oldPin=cfg.pin, oldShop=cfg.shop;
@@ -759,10 +785,22 @@ document.getElementById('btnSaveSet').onclick=()=>{
   save(KEY_CFG,cfg);
   if(cfg.pin!==oldPin) markGlobal('pin', cfg.pin);
   if(cfg.shop!==oldShop) markGlobal('shop', cfg.shop);
+  if((Number(cfg.openWeek)||0)!==oldOpen) markGlobal('openWeek', cfg.openWeek);
   setSync(cfg.apiUrl?'連接中…':'本機儲存');
   paintHead(); paintGrid(); paintDayList();
   const m=document.getElementById('msgSet'); m.className='msg ok';
-  m.textContent= cfg.auto ? '設定已儲存，之後自動跟隨本週日期。' : '設定已儲存。';
+  m.textContent= '設定已儲存。員工而家只可以報「'+weekName(cfg.openWeek)+'」（'
+    + (cfg.auto?'自動跟隨日期':'指定日期') +'）。';
+};
+
+document.getElementById('btnUseNow').onclick=()=>{
+  const o=adminOK ? (cfg.offset||0) : 0;
+  const sel=document.getElementById('setOpenWeek');
+  const has=[].some.call(sel.options,op=>Number(op.value)===o);
+  if(!has){ return; }
+  sel.value=String(o);
+  const m=document.getElementById('msgSet'); m.className='msg';
+  m.textContent='已揀「'+weekName(o)+'」，記得按『儲存設定』先會生效。';
 };
 
 function paintPTList(){
