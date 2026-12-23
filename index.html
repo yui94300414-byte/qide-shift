@@ -123,6 +123,11 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .synctag.ok{background:#E8F8EF;color:#1E8449}
 .synctag.warn{background:#FEF4E2;color:#B7791F}
 .synctag.err{background:#FDECEA;color:#C0392B}
+.dlNote{display:none;margin:0 0 12px;padding:10px 13px;border-radius:12px;
+  font-size:13px;font-weight:600;line-height:1.5;animation:fadeUp .45s cubic-bezier(.22,.61,.36,1) both}
+.dlNote.on{background:#FEF4E2;color:#8A5A00}
+.dlNote.off{background:#FDECEA;color:#C0392B}
+.seg.dlLock{opacity:.75}
 footer{text-align:center;color:#AAB2BA;font-size:11.5px;margin-top:24px}
 @media (max-width:520px){
   .dayline{flex-wrap:wrap}
@@ -158,6 +163,7 @@ footer{text-align:center;color:#AAB2BA;font-size:11.5px;margin-top:24px}
   <div id="viewStaff">
     <div class="card">
       <h2>我要報更</h2>
+      <div class="dlNote" id="dlNote"></div>
       <p class="tip">長工請喺名單揀自己個名；PT／兼職同事請揀「唔喺名單」，再自己填姓名。</p>
 
       <label class="f">姓名</label>
@@ -254,6 +260,12 @@ footer{text-align:center;color:#AAB2BA;font-size:11.5px;margin-top:24px}
           <button class="btn small ghost" id="btnUseNow" type="button">用我而家睇緊嗰週</button>
         </div>
         <p class="tip" style="margin:6px 0 0">員工前台只會見到呢一週嘅日期，亦只能喺呢一週提交報更；轉咗星期會自動同步到所有裝置。</p>
+        <label class="f">報更截止時間（過咗就唔可以再報）</label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input type="datetime-local" id="setDeadline" style="flex:1;min-width:190px">
+          <button class="btn small ghost" id="btnDlClear" type="button">清除（不設限）</button>
+        </div>
+        <p class="tip" style="margin:6px 0 0">留空＝不限時間。一到截止時間，員工前臺嘅更次按鈕會即刻鎖住（只可以睇），你喺後台就任何時候都改得到。</p>
         <label class="f">雲端同步網址（Google Apps Script）</label>
         <input type="text" id="setApi" placeholder="https://script.google.com/macros/s/…/exec">
         <p class="tip" style="margin:6px 0 0">貼上就會自動跨裝置同步；留空＝只用本機儲存。</p>
@@ -299,7 +311,7 @@ const WEEK=['星期日','星期一','星期二','星期三','星期四','星期�
 const CODES=['A','A1','B','B1','OFF'];
 
 const SYNC_URL='https://script.google.com/macros/s/AKfycbzxUrvrMEwwklfMT5PvwGBWvvR6WCr6aZFVlaDl_jN3fAzIh14_erPufES-NaIiOLs/exec';
-function defCfg(){return {shop:'啟德店',start:'2026-12-21',days:7,pin:'8888',auto:true,offset:0,openWeek:0,apiUrl:SYNC_URL};}
+function defCfg(){return {shop:'啟德店',start:'2026-12-21',days:7,pin:'8888',auto:true,offset:0,openWeek:0,deadline:'',apiUrl:SYNC_URL};}
 function load(k,def){try{const v=JSON.parse(localStorage.getItem(k));return v||def;}catch(e){return def;}}
 function save(k,v){localStorage.setItem(k,JSON.stringify(v));}
 
@@ -367,6 +379,55 @@ if(!localStorage.getItem('bg_ver_v5')){
 }
 
 function pad(n){return n<10?'0'+n:''+n;}
+
+/* ============ 報更截止時限 ============ */
+function dlDate(){
+  const s=String(cfg.deadline||'').trim();
+  if(!s) return null;
+  const d=new Date(s);
+  return isNaN(d.getTime())?null:d;
+}
+function dlLabel(){
+  const d=dlDate(); if(!d) return '';
+  const iso2=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  return md(iso2)+'（'+WEEK[d.getDay()].replace('星期','')+'）'+pad(d.getHours())+':'+pad(d.getMinutes());
+}
+function dlLeft(ms){
+  if(ms<=0) return '已過';
+  const m=Math.floor(ms/60000);
+  if(m<60) return '仲有 '+m+' 分鐘';
+  const h=Math.floor(m/60), mm=m%60;
+  if(h<24) return '仲有 '+h+' 小時'+(mm?(' '+mm+' 分'):'');
+  return '仲有 '+Math.floor(h/24)+' 日'+(h%24?(' '+(h%24)+' 小時'):'');
+}
+/* 員工過咗截止就鎖住；後台任何時候都可以改 */
+function dlLocked(){
+  if(adminOK) return false;
+  const d=dlDate();
+  return !!(d && Date.now()>d.getTime());
+}
+function applyDeadline(){
+  const locked=dlLocked();
+  const box=document.getElementById('dayList');
+  if(box){
+    box.querySelectorAll('.seg').forEach(seg=>{
+      seg.classList.toggle('dlLock',locked);
+      seg.querySelectorAll('button').forEach(b=>{ b.disabled=locked; });
+    });
+  }
+  const note=document.getElementById('dlNote');
+  if(note){
+    const d=dlDate();
+    if(!d || adminOK){ note.style.display='none'; }
+    else if(locked){
+      note.style.display='block'; note.className='dlNote off';
+      note.textContent='🔒 報更已截止（'+dlLabel()+'），唔可以再提交。要補報請直接聯絡店長。';
+    } else {
+      note.style.display='block'; note.className='dlNote on';
+      note.textContent='⏰ 報更截止：'+dlLabel()+'（'+dlLeft(d.getTime()-Date.now())+'）';
+    }
+  }
+}
 
 /* 自動模式：以「本週星期一」為第一日，offset 可前後移動週數 */
 function mondayOf(base){
@@ -462,6 +523,7 @@ function paintDayList(){
     const b=seg.querySelector('button[data-c="'+draft[d]+'"]');
     if(b){seg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');}
   });
+  applyDeadline();
 }
 
 function posIdx(p){const i=POS_ORDER.indexOf(p);return i<0?99:i;}
@@ -496,6 +558,12 @@ document.getElementById('btnSubmit').onclick=()=>{
   const selV=document.getElementById('inName').value;
   const msg=document.getElementById('msgStaff');
   msg.className='msg'; msg.textContent='';
+  if(dlLocked()){
+    applyDeadline();
+    msg.className='msg err';
+    msg.textContent='已過報更截止時間（'+dlLabel()+'），唔可以再提交。要補報請聯絡店長。';
+    return;
+  }
   let name='', pos='';
   if(selV==='__other__'){
     name=document.getElementById('inNameOther').value.trim();
@@ -634,6 +702,7 @@ function mergeRemote(rows){
         if(k==='pin') cfg.pin=String(r.value||'');
         if(k==='shop' && r.value) cfg.shop=String(r.value);
         if(k==='openWeek') cfg.openWeek=Number(r.value)||0;
+        if(k==='deadline') cfg.deadline=String(r.value||'');
         gTs[k]=ts; save(KEY_GTS,gTs); save(KEY_CFG,cfg); changed=true;
       }
     } else if(r.key.indexOf('s|')===0){
@@ -756,6 +825,7 @@ document.getElementById('btnSetting').onclick=()=>{
     document.getElementById('setAuto').checked=!!cfg.auto;
     document.getElementById('setApi').value=cfg.apiUrl||'';
     document.getElementById('setOpenWeek').value=String(Number(cfg.openWeek)||0);
+    document.getElementById('setDeadline').value=String(cfg.deadline||'');
     syncAutoUI();
   }
 };
@@ -768,6 +838,12 @@ function syncAutoUI(){
 }
 document.getElementById('setAuto').onchange=syncAutoUI;
 
+document.getElementById('btnDlClear').onclick=()=>{
+  document.getElementById('setDeadline').value='';
+  const m=document.getElementById('msgSet'); m.className='msg';
+  m.textContent='已清除輸入，記得按「儲存設定」先生效。';
+};
+
 document.getElementById('btnSaveSet').onclick=()=>{
   cfg.shop=document.getElementById('setShop').value.trim()||'啟德店';
   cfg.auto=document.getElementById('setAuto').checked;
@@ -777,6 +853,8 @@ document.getElementById('btnSaveSet').onclick=()=>{
   }
   const oldOpen=Number(cfg.openWeek)||0;
   cfg.openWeek=Number(document.getElementById('setOpenWeek').value)||0;
+  const oldDl=String(cfg.deadline||'');
+  cfg.deadline=String(document.getElementById('setDeadline').value||'').trim();
   cfg.offset=0;
   const p=document.getElementById('setPin').value.trim();
   const oldPin=cfg.pin, oldShop=cfg.shop;
@@ -786,11 +864,13 @@ document.getElementById('btnSaveSet').onclick=()=>{
   if(cfg.pin!==oldPin) markGlobal('pin', cfg.pin);
   if(cfg.shop!==oldShop) markGlobal('shop', cfg.shop);
   if((Number(cfg.openWeek)||0)!==oldOpen) markGlobal('openWeek', cfg.openWeek);
+  if(cfg.deadline!==oldDl) markGlobal('deadline', cfg.deadline);
   setSync(cfg.apiUrl?'連接中…':'本機儲存');
   paintHead(); paintGrid(); paintDayList();
   const m=document.getElementById('msgSet'); m.className='msg ok';
   m.textContent= '設定已儲存。員工而家只可以報「'+weekName(cfg.openWeek)+'」（'
-    + (cfg.auto?'自動跟隨日期':'指定日期') +'）。';
+    + (cfg.auto?'自動跟隨日期':'指定日期') +'）'
+    + (dlDate()?('，截止時間 '+dlLabel()):'，不設截止時間') +'。';
 };
 
 document.getElementById('btnUseNow').onclick=()=>{
@@ -1045,6 +1125,7 @@ paintDayList();
 bindStaffName();
 route();
 if(cfg.apiUrl){ setSync('連接中…','warn'); pullRemote(); }
+setInterval(applyDeadline, 20000);   /* 到鐘即刻鎖住，唔使等同步 */
 window.addEventListener('hashchange',route);
 
 /* ===== 按鈕漣漪特效 ===== */
